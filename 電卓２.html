@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>シンプル電卓</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background: #f5f5f5;
+      color: #222;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    body.dark {
+      background: #111827;
+      color: #e5e7eb;
+    }
+
+    header, footer {
+      padding: 12px 16px;
+      text-align: center;
+      background: #e5e7eb;
+    }
+
+    body.dark header,
+    body.dark footer {
+      background: #020617;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      margin: 0;
+    }
+
+    .theme-toggle {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #111827;
+      color: #f9fafb;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    body.dark .theme-toggle {
+      background: #f9fafb;
+      color: #111827;
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.96);
+      opacity: 0.8;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    body.dark .calculator {
+      background: #020617;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.7);
+    }
+
+    .display {
+      background: rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    body.dark .display {
+      background: rgba(15, 23, 42, 0.7);
+      color: #e5e7eb;
+    }
+
+    .expression {
+      font-size: 0.9rem;
+      opacity: 0.75;
+      word-wrap: break-word;
+      width: 100%;
+      text-align: right;
+    }
+
+    .result {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-top: 4px;
+      word-wrap: break-word;
+      width: 100%;
+      text-align: right;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button.key {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 0;
+      font-size: 1.1rem;
+      font-weight: 500;
+      background: #f3f4f6;
+      color: #111827;
+      cursor: pointer;
+      transition: background 0.1s ease, transform 0.08s ease, box-shadow 0.1s ease;
+      box-shadow: 0 2px 4px rgba(148, 163, 184, 0.5);
+    }
+
+    button.key:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 2px rgba(148, 163, 184, 0.7);
+    }
+
+    body.dark button.key {
+      background: #111827;
+      color: #e5e7eb;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.9);
+    }
+
+    .key.operator {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    body.dark .key.operator {
+      background: #4b5563;
+      color: #facc15;
+    }
+
+    .key.action {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    body.dark .key.action {
+      background: #0369a1;
+      color: #e0f2fe;
+    }
+
+    .key.equal {
+      grid-column: span 2;
+      background: #22c55e;
+      color: #ecfdf5;
+      font-weight: 700;
+    }
+
+    body.dark .key.equal {
+      background: #16a34a;
+    }
+
+    .key.zero {
+      grid-column: span 2;
+    }
+
+    footer {
+      font-size: 0.75rem;
+      opacity: 0.7;
+    }
+
+    @media (min-width: 768px) {
+      h1 {
+        font-size: 1.2rem;
+      }
+      .calculator {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body class="light">
+  <header>
+    <h1>ブラウザ電卓</h1>
+    <button class="theme-toggle" id="themeToggle">ダークモード</button>
+  </header>
+
+  <main>
+    <section class="calculator" aria-label="電卓">
+      <div class="display" aria-live="polite">
+        <div class="expression" id="expression"></div>
+        <div class="result" id="result">0</div>
+      </div>
+
+      <div class="keys">
+        <button class="key action" data-action="clear">C</button>
+        <button class="key action" data-action="delete">⌫</button>
+        <button class="key operator" data-value="/">÷</button>
+        <button class="key operator" data-value="*">×</button>
+
+        <button class="key" data-value="7">7</button>
+        <button class="key" data-value="8">8</button>
+        <button class="key" data-value="9">9</button>
+        <button class="key operator" data-value="-">−</button>
+
+        <button class="key" data-value="4">4</button>
+        <button class="key" data-value="5">5</button>
+        <button class="key" data-value="6">6</button>
+        <button class="key operator" data-value="+">＋</button>
+
+        <button class="key" data-value="1">1</button>
+        <button class="key" data-value="2">2</button>
+        <button class="key" data-value="3">3</button>
+        <button class="key action" data-action="dot">.</button>
+
+        <button class="key zero" data-value="0">0</button>
+        <button class="key equal" data-action="equal">＝</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ブラウザのみで動作するシンプル電卓じゃ
+  </footer>
+
+  <script>
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+    const keys = document.querySelector('.keys');
+    const themeToggle = document.getElementById('themeToggle');
+    const body = document.body;
+
+    let expression = '';
+    let lastResult = null;
+
+    function updateDisplay() {
+      expressionEl.textContent = expression;
+      if (expression === '' && lastResult === null) {
+        resultEl.textContent = '0';
+      } else if (lastResult !== null) {
+        resultEl.textContent = lastResult;
+      }
+    }
+
+    function appendValue(value) {
+      if (lastResult !== null && /[0-9.]/.test(value) && expression === '') {
+        lastResult = null;
+        resultEl.textContent = '0';
+      }
+      expression += value;
+      lastResult = null;
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      expression = expression.slice(0, -1);
+      updateDisplay();
+    }
+
+    function clearAll() {
+      expression = '';
+      lastResult = null;
+      updateDisplay();
+    }
+
+    function addDot() {
+      const parts = expression.split(/[\+\-\*\/]/);
+      const current = parts[parts.length - 1];
+      if (!current.includes('.')) {
+        expression += (current === '' ? '0.' : '.');
+        updateDisplay();
+      }
+    }
+
+    function calculate() {
+      if (!expression) return;
+      if (/[^0-9+\-*/.]/.test(expression)) {
+        resultEl.textContent = 'ERR';
+        return;
+      }
+      try {
+        const value = Function('"use strict";return (' + expression + ')')();
+        lastResult = Number.isFinite(value) ? value : 'ERR';
+        resultEl.textContent = lastResult;
+        expression = '';
+        expressionEl.textContent = '';
+      } catch (e) {
+        resultEl.textContent = 'ERR';
+      }
+    }
+
+    keys.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!target.classList.contains('key')) return;
+
+      const action = target.dataset.action;
+      const value = target.dataset.value;
+
+      if (action === 'clear') {
+        clearAll();
+      } else if (action === 'delete') {
+        deleteLast();
+      } else if (action === 'equal') {
+        calculate();
+      } else if (action === 'dot') {
+        addDot();
+      } else if (value) {
+        appendValue(value);
+      }
+    });
+
+    themeToggle.addEventListener('click', () => {
+      body.classList.toggle('dark');
+      if (body.classList.contains('dark')) {
+        themeToggle.textContent = 'ライトモード';
+      } else {
+        themeToggle.textContent = 'ダークモード';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const key = e.key;
+      if ((key >= '0' && key <= '9') || ['+', '-', '*', '/'].includes(key)) {
+        appendValue(key);
+      } else if (key === 'Enter' || key === '=') {
+        e.preventDefault();
+        calculate();
+      } else if (key === 'Backspace') {
+        deleteLast();
+      } else if (key === 'Escape') {
+        clearAll();
+      } else if (key === '.') {
+        addDot();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
